@@ -80,6 +80,7 @@ export default function RegisterPage() {
           <input
             id="name"
             type="text"
+            autoComplete="name"
             value={form.name}
             onChange={handleChange('name')}
             placeholder="Nama kamu"
@@ -94,6 +95,7 @@ export default function RegisterPage() {
           <input
             id="email"
             type="email"
+            autoComplete="email"
             value={form.email}
             onChange={handleChange('email')}
             placeholder="nama@email.com"
@@ -108,6 +110,7 @@ export default function RegisterPage() {
           <input
             id="password"
             type="password"
+            autoComplete="new-password"
             value={form.password}
             onChange={handleChange('password')}
             placeholder="Minimal 8 karakter"
@@ -122,6 +125,7 @@ export default function RegisterPage() {
           <input
             id="password_confirmation"
             type="password"
+            autoComplete="new-password"
             value={form.password_confirmation}
             onChange={handleChange('password_confirmation')}
             placeholder="Ulangi password"

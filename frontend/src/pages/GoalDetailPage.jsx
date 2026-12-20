@@ -9,6 +9,7 @@ import SecondaryButton from '../components/ui/SecondaryButton';
 import LoadingState from '../components/ui/LoadingState';
 import { goalApi } from '../api';
 import { formatDateID, formatRupiah } from '../utils/format';
+import { calculateSimulation } from '../utils/finance';
 
 export default function GoalDetailPage() {
   const { id } = useParams();
@@ -73,21 +74,49 @@ export default function GoalDetailPage() {
           </section>
 
           {/* Prediksi Pencapaian Card */}
-          <section className="rounded-3xl bg-mint p-6">
-            <p className="text-base font-bold text-primary">Prediksi Pencapaian</p>
-            <p className="text-[26px] font-bold text-primary mt-2 leading-tight">
-              {goal.remaining_amount <= 0
-                ? 'Target Tercapai!'
-                : goal.predicted_date
-                ? formatDateID(goal.predicted_date)
-                : formatDateID(goal.deadline)}
-            </p>
-            <p className="text-sm text-[#245B3C] mt-3">
-              {goal.remaining_amount <= 0
-                ? 'Selamat, seluruh target tabunganmu sudah terpenuhi.'
-                : `Jika rutin menabung ${formatRupiah(goal.monthly_plan)}/bulan`}
-            </p>
-          </section>
+          {(() => {
+            const isAchieved = goal.remaining_amount <= 0;
+
+            // Backend sudah menghitung predicted_date dari remaining + monthly_plan.
+            // Jika monthly_plan=0 (belum di-set), predicted_date kosong —
+            // hitung sendiri di frontend agar prediksi tetap terbaru setelah setiap setoran.
+            let displayDate = '';
+            let planLabel = '';
+
+            if (isAchieved) {
+              displayDate = 'Target Tercapai!';
+            } else if (goal.predicted_date) {
+              // Backend menghitung berdasarkan saldo terkini + monthly_plan
+              displayDate = formatDateID(goal.predicted_date);
+              planLabel = `Jika rutin menabung ${formatRupiah(goal.monthly_plan)}/bulan`;
+            } else if (goal.monthly_plan > 0) {
+              // Fallback: hitung di frontend jika backend tidak kirim predicted_date
+              const sim = calculateSimulation(goal.remaining_amount, goal.monthly_plan, goal.monthly_plan);
+              displayDate = sim.predicted_date ? formatDateID(sim.predicted_date) : formatDateID(goal.deadline);
+              planLabel = `Jika rutin menabung ${formatRupiah(goal.monthly_plan)}/bulan`;
+            } else {
+              // monthly_plan=0: tampilkan tenggat waktu sebagai acuan, beri penjelasan jelas
+              displayDate = formatDateID(goal.deadline);
+              planLabel = 'Atur rencana bulanan untuk prediksi yang lebih akurat';
+            }
+
+            return (
+              <section className="rounded-3xl bg-mint p-6">
+                <p className="text-base font-bold text-primary">Prediksi Pencapaian</p>
+                <p className="text-[26px] font-bold text-primary mt-2 leading-tight">
+                  {displayDate}
+                </p>
+                {!isAchieved && (
+                  <p className="text-sm text-[#245B3C] mt-3">{planLabel}</p>
+                )}
+                {isAchieved && (
+                  <p className="text-sm text-[#245B3C] mt-3">
+                    Selamat, seluruh target tabunganmu sudah terpenuhi.
+                  </p>
+                )}
+              </section>
+            );
+          })()}
 
           {/* 3 Vertical Action Buttons matching detail_target.pdf */}
           <div className="space-y-3 pt-1">

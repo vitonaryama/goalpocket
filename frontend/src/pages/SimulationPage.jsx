@@ -10,6 +10,12 @@ import { useToast } from '../context/ToastContext';
 import { formatDateID, formatRupiah } from '../utils/format';
 import { calculateSimulation } from '../utils/finance';
 
+// Snap nilai ke kelipatan step terdekat dalam batas [min, max].
+function snapToStep(value, step, min, max) {
+  const snapped = Math.round(value / step) * step;
+  return Math.max(min, Math.min(max, snapped));
+}
+
 export default function SimulationPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -22,9 +28,16 @@ export default function SimulationPage() {
   const [initialMonthly, setInitialMonthly] = useState(
     Number(searchParams.get('initial')) || 0
   );
-  const [simulatedMonthly, setSimulatedMonthly] = useState(
-    Number(searchParams.get('initial')) || 100000
-  );
+  // Nilai awal simulatedMonthly dari searchParams juga di-snap ke step saat pertama render.
+  // Step dihitung dari basePlan yang sama dengan logika render agar konsisten.
+  const [simulatedMonthly, setSimulatedMonthly] = useState(() => {
+    const raw = Number(searchParams.get('initial')) || 100000;
+    const base = Math.max(50000, raw);
+    const st = base >= 500000 ? 50000 : 25000;
+    const mn = Math.max(st, Math.floor((base * 0.25) / st) * st);
+    const mx = Math.max(mn + st * 4, Math.ceil((base * 2) / st) * st);
+    return snapToStep(raw, st, mn, mx);
+  });
   const [loading, setLoading] = useState(Boolean(id && !searchParams.get('remaining')));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -38,9 +51,14 @@ export default function SimulationPage() {
         if (g) {
           const rem = Number(g.remaining_amount) || 0;
           const plan = Number(g.monthly_plan) || (rem > 0 ? Math.ceil(rem / 12) : 0);
+          const base = Math.max(50000, plan || 100000);
+          const st = base >= 500000 ? 50000 : 25000;
+          const mn = Math.max(st, Math.floor((base * 0.25) / st) * st);
+          const mx = Math.max(mn + st * 4, Math.ceil((base * 2) / st) * st);
           setRemainingAmount(rem);
           setInitialMonthly(plan);
-          setSimulatedMonthly(plan || 100000);
+          // Snap nilai awal ke step agar label dan posisi slider selalu sinkron
+          setSimulatedMonthly(snapToStep(plan || 100000, st, mn, mx));
         }
       })
       .catch((err) => setError(getApiErrorMessage(err, 'Gagal memuat data target.')))
