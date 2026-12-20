@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # GoalPocket
 
 *Tabungan kecil, impian besar.*
@@ -100,3 +101,6 @@ GoalPocket/
    Response sukses memiliki `"status": "ok"` dan field `"database"` (`"connected"` jika MySQL XAMPP aktif dan database tersedia, atau `"disconnected"` jika belum).
 2. **Cek Frontend:**  
    Buka `http://localhost:5173` di browser. Halaman status setup akan otomatis memanggil `/api/v1/health` dan menampilkan status koneksi backend serta database.
+=======
+# goalpocket
+>>>>>>> 47d0a1ded3ff7d1b17eec6b3891b0abfebf83b94
